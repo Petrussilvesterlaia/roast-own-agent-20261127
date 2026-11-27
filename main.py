@@ -34,6 +34,21 @@ def validate(text: str) -> None:
     text.encode("utf-8")  # must be valid UTF-8
 
 
+def verify_written(path: str, expected: str) -> None:
+    """Re-read the written file and confirm it matches the entry exactly.
+
+    Checks both the decoded text and the raw byte length, so a stray
+    newline, encoding change, or partial write is caught here.
+    """
+    with open(path, "r", encoding="utf-8", newline="") as handle:
+        written = handle.read()
+    if written != expected:
+        raise ValueError("entry.txt on disk does not match the entry")
+    if len(written.encode("utf-8")) != len(expected.encode("utf-8")):
+        raise ValueError("entry.txt byte length changed on disk")
+    validate(written)
+
+
 def main() -> int:
     validate(ROAST)
     output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
@@ -44,11 +59,7 @@ def main() -> int:
     with open(output_path, "w", encoding="utf-8", newline="") as handle:
         handle.write(ROAST)
     # Verify what landed on disk.
-    with open(output_path, "r", encoding="utf-8", newline="") as handle:
-        written = handle.read()
-    if written != ROAST:
-        raise ValueError("entry.txt on disk does not match the roast line")
-    validate(written)
+    verify_written(output_path, ROAST)
     return 0
 
 
